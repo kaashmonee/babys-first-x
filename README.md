@@ -1,10 +1,10 @@
 # babys-first-x
 
-Hello worlds for things I want to understand by building them.
+Hello worlds for things I want to understand by building them. Every example ships with an MCP server and a skill.
 
 ## PostgreSQL extension
 
-The [first experiment](postgres/hello) adds a SQL function that runs C code inside PostgreSQL.
+The [first experiment](postgres/hello) adds a SQL function that runs C code inside PostgreSQL. The [MCP server](postgres/hello/server.py) exposes it as the `hello` tool. The [postgres-hello skill](.agents/skills/postgres-hello/SKILL.md) shows an agent how to use it.
 
 ```sql
 CREATE EXTENSION hello;
@@ -14,10 +14,12 @@ SELECT hello('Postgres'); -- Hello, Postgres!
 
 ### Try it in Docker
 
-From the repo root, start a disposable PostgreSQL 16 container with the source mounted read-only.
+From the repo root, start a disposable PostgreSQL 16 container. The socket lives in a private temporary directory so the MCP server on your host can connect without opening a TCP port.
 
 ```sh
-docker run --rm -it -v "$PWD/postgres/hello:/src:ro" postgres:16 bash
+export PGHOST="$(mktemp -d)/socket" PGUSER=postgres PGDATABASE=postgres
+echo "$PGHOST"
+docker run --rm -it -v "$PWD/postgres/hello:/src:ro" -v "$PGHOST:/var/run/postgresql" postgres:16 bash
 ```
 
 Inside the container, install the compiler and server headers, build the extension, and open a SQL prompt. The server listens only on a local socket.
@@ -29,12 +31,28 @@ cp -r /src /tmp/hello
 cd /tmp/hello
 make
 make install
+install -d -o postgres -m 755 /var/run/postgresql
 gosu postgres initdb -D /tmp/pgdata --no-locale -E UTF8
 gosu postgres pg_ctl -D /tmp/pgdata -l /tmp/pg.log -o "-c listen_addresses=''" start
 psql -U postgres
 ```
 
-Run the SQL above. Type `\q` to leave psql and `exit` to discard the container.
+Run the SQL above, then type `\q` to leave psql. Keep the container running for the MCP demo.
+
+### Try it through MCP
+
+With [uv](https://docs.astral.sh/uv/getting-started/installation/) installed on the host, open another terminal in the repo root. Use the socket path printed in the first terminal.
+
+```sh
+export PGHOST=/path/to/socket PGUSER=postgres PGDATABASE=postgres
+codex
+```
+
+Trust the checkout to load [the project MCP config](.codex/config.toml). Ask Codex **$postgres-hello greet Ada, then try the default greeting**. The tool sends `SELECT hello($1::text)` with a bound name or `SELECT hello()` when you omit it.
+
+For a different MCP client, use `uv run --script postgres/hello/server.py` from the repo root with stdio and the same PostgreSQL environment. The server also works with an existing database that has the extension installed.
+
+When you're done, run `gosu postgres pg_ctl -D /tmp/pgdata stop` and `exit` in the container. Remove the empty socket directory and its temporary parent with `rmdir "$PGHOST" "$(dirname "$PGHOST")"`.
 
 ### How the pieces fit
 

@@ -1,0 +1,4 @@
+[mcp_servers.postgres_hello]
+command = "uv"
+args = ["run", "--script", "postgres/hello/server.py"]
+env_vars = ["PGHOST", "PGPORT", "PGUSER", "PGDATABASE", "PGSERVICE", "PGSERVICEFILE", "PGPASSFILE"]
