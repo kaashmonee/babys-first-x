@@ -11,4 +11,4 @@ Use the `hello` tool on the `postgres_hello` MCP server. Return the greeting fro
 - For the default greeting, pass `{}` so PostgreSQL executes `hello()`. An empty string is a supplied name.
 - To verify a change, call both forms and compare the results with `postgres/hello/hello.c` and `postgres/hello/hello--1.0.sql`.
 
-If the server is unavailable, check that Codex started in the trusted repo root and that `uv` is on the path. If the database connection fails, check the `PGHOST`, `PGUSER`, and `PGDATABASE` settings. An undefined function usually means the extension is missing from that database or its schema is outside the search path. Use the README's disposable Docker setup for a fresh demo.
+The project MCP config launches `sh .dis/mcp` from the trusted repo root. If the tool is unavailable, check `dis status` and run `dis up` if the container is stopped. Verify the database with `dis run psql -c 'SELECT hello();'`. The checkout is mounted at `/src` and the extension is compiled at startup. After editing the C code, restart the disposable environment with `dis down` followed by `dis up` before testing.

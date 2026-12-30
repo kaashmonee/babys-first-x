@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+
+# dis run closes stdin, so attach the MCP stream directly to the dev container.
+container=$(dis status | awk '$1 == "Container:" { print $2 }')
+exec docker exec -i "$container" uv run --script postgres/hello/server.py
